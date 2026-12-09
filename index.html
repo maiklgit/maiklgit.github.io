@@ -47,7 +47,6 @@
 <body>
   <h1>Работа с базой данных</h1>
 
-  <!-- Блок авторизации через Google -->
   <div class="auth-box">
     <span id="auth-status">Вы не вошли в аккаунт</span>
     <div>
@@ -70,7 +69,14 @@
   </form>
 
   <h2>Результат:</h2>
-  <p id="result" role="status">Ожидание действий.</p>
+  <p id="result" role="status">Загрузка скрипта…</p>
+
+  <script>
+    // Покажет ошибку, если модуль Firebase не загрузился
+    window.addEventListener("error", (e) => {
+      document.getElementById("result").textContent = "Ошибка загрузки скрипта: " + (e.message || "проверьте ссылки gstatic.com");
+    }, true);
+  </script>
 
   <script type="module">
     import { initializeApp } from "https://gstatic.com";
@@ -78,6 +84,8 @@
       getAuth,
       GoogleAuthProvider,
       signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
       signOut,
       onAuthStateChanged
     } from "https://gstatic.com";
@@ -89,6 +97,9 @@
       query,
       limitToLast
     } from "https://gstatic.com";
+
+    const result = document.getElementById("result");
+    result.textContent = "Firebase подключён. Ожидание действий.";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCiTB9krsYXAAhP1XL6KJ7RZHtaRMfOxho",
@@ -112,28 +123,38 @@
     const controls = document.getElementById("controls");
     const usernameInput = document.getElementById("username");
     const messageInput = document.getElementById("message");
-    const result = document.getElementById("result");
 
-    // Вход через Google
+    // Обработка возврата после редиректа
+    getRedirectResult(auth).catch((error) => {
+      result.textContent = "Ошибка после входа Google: " + error.code + " — " + error.message;
+    });
+
+    // Вход через Google (с резервным переходом на редирект)
     loginBtn.addEventListener("click", async () => {
+      result.textContent = "Открываю окно входа Google…";
       try {
         await signInWithPopup(auth, provider);
       } catch (error) {
-        result.textContent = "Ошибка входа через Google: " + error.message;
+        if (error.code === "auth/popup-blocked" || error.code === "auth/cancelled-popup-request") {
+          result.textContent = "Всплывающее окно заблокировано, перехожу на страницу Google…";
+          await signInWithRedirect(auth, provider);
+        } else {
+          result.textContent = "Ошибка входа (" + error.code + "): " + error.message;
+        }
       }
     });
 
-    // Выход
     logoutBtn.addEventListener("click", async () => {
       await signOut(auth);
+      result.textContent = "Вы вышли из аккаунта.";
     });
 
-    // Отслеживание статуса входа и автоподстановка имени
     onAuthStateChanged(auth, (user) => {
       if (user) {
         authStatus.textContent = "Вход выполнен: " + (user.displayName || user.email);
         loginBtn.style.display = "none";
         logoutBtn.style.display = "inline-block";
+        result.textContent = "Авторизация успешна!";
         if (!usernameInput.value) {
           usernameInput.value = user.displayName || user.email;
         }
@@ -144,13 +165,10 @@
       }
     });
 
-    // Запись в Realtime Database
     async function writeMessage(event) {
       event.preventDefault();
-
       const username = usernameInput.value.trim();
       const message = messageInput.value.trim();
-
       if (!username || !message) {
         result.textContent = "Заполни оба поля.";
         return;
@@ -165,7 +183,6 @@
           message: message,
           createdAt: Date.now()
         });
-
         messageInput.value = "";
         result.textContent = "Запись добавлена в Firebase.";
       } catch (error) {
@@ -175,7 +192,6 @@
       }
     }
 
-    // Чтение из Realtime Database
     async function readMessages() {
       controls.disabled = true;
       result.textContent = "Читаю записи из Firebase…";
@@ -183,7 +199,6 @@
       try {
         const recentQuery = query(ref(db, "demo_messages"), limitToLast(20));
         const snapshot = await get(recentQuery);
-
         const lines = [];
         if (snapshot.exists()) {
           snapshot.forEach((child) => {
@@ -191,12 +206,7 @@
             lines.push(data.username + ": " + data.message);
           });
         }
-
-        if (lines.length === 0) {
-          result.textContent = "Записей пока нет.";
-        } else {
-          result.textContent = lines.reverse().join("\n");
-        }
+        result.textContent = lines.length === 0 ? "Записей пока нет." : lines.reverse().join("\n");
       } catch (error) {
         result.textContent = "Ошибка чтения: " + error.message;
       } finally {
