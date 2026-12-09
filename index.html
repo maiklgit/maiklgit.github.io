@@ -93,6 +93,7 @@
     const firebaseConfig = {
       apiKey: "AIzaSyCiTB9krsYXAAhP1XL6KJ7RZHtaRMfOxho",
       authDomain: "https://firebaseapp.com",
+      databaseURL: "https://firebaseio.com",
       projectId: "base1-7b849",
       storageBucket: "base1-7b849.firebasestorage.app",
       messagingSenderId: "661687488122",
@@ -127,7 +128,7 @@
       await signOut(auth);
     });
 
-    // Отслеживание статуса входа
+    // Отслеживание статуса входа и автоподстановка имени
     onAuthStateChanged(auth, (user) => {
       if (user) {
         authStatus.textContent = "Вход выполнен: " + (user.displayName || user.email);
@@ -194,7 +195,6 @@
         if (lines.length === 0) {
           result.textContent = "Записей пока нет.";
         } else {
-          // Переворачиваем массив, чтобы новые сообщения были сверху
           result.textContent = lines.reverse().join("\n");
         }
       } catch (error) {
