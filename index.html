@@ -72,10 +72,10 @@
   <h2>Результат:</h2>
   <p id="result" role="status">Загрузка библиотек…</p>
 
-  <!-- Надёжные UMD-скрипты Firebase без type="module" -->
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
+  <!-- Надёжные UMD-скрипты Firebase v8 -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
   <script>
     const result = document.getElementById("result");
@@ -85,10 +85,11 @@
         throw new Error("Не удалось загрузить Firebase SDK.");
       }
 
+      // Исправленная конфигурация
       const firebaseConfig = {
         apiKey: "AIzaSyCiTB9krsYXAAhP1XL6KJ7RZHtaRMfOxho",
-        authDomain: "https://firebaseapp.com",
-        databaseURL: "https://firebaseio.com",
+        authDomain: "base1-7b849.firebaseapp.com",
+        databaseURL: "https://base1-7b849-default-rtdb.europe-west1.firebasedatabase.app",
         projectId: "base1-7b849",
         storageBucket: "base1-7b849.firebasestorage.app",
         messagingSenderId: "661687488122",
@@ -126,10 +127,8 @@
       loginBtn.addEventListener("click", async () => {
         result.textContent = "Запускаю вход через Google…";
         try {
-          // Сначала пробуем всплывающее окно (быстрее всего на ПК)
           await auth.signInWithPopup(provider);
         } catch (error) {
-          // Если браузер заблокировал всплывающее окно — делаем обычный переход на страницу Google
           if (
             error.code === "auth/popup-blocked" ||
             error.code === "auth/cancelled-popup-request" ||
