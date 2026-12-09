@@ -69,17 +69,17 @@
   </form>
 
   <h2>Результат:</h2>
-  <p id="result" role="status">Загрузка скрипта…</p>
+  <p id="result" role="status">Загрузка модулей…</p>
 
   <script>
-    // Покажет ошибку, если модуль Firebase не загрузился
     window.addEventListener("error", (e) => {
-      document.getElementById("result").textContent = "Ошибка загрузки скрипта: " + (e.message || "проверьте ссылки gstatic.com");
+      const src = e.target && e.target.src ? e.target.src : (e.message || "неизвестный ресурс");
+      document.getElementById("result").textContent = "Не удалось загрузить: " + src;
     }, true);
   </script>
 
   <script type="module">
-    import { initializeApp } from "https://gstatic.com";
+    import { initializeApp } from "https://jsdelivr.net";
     import {
       getAuth,
       GoogleAuthProvider,
@@ -88,7 +88,7 @@
       getRedirectResult,
       signOut,
       onAuthStateChanged
-    } from "https://gstatic.com";
+    } from "https://jsdelivr.net";
     import {
       getDatabase,
       ref,
@@ -96,7 +96,7 @@
       get,
       query,
       limitToLast
-    } from "https://gstatic.com";
+    } from "https://jsdelivr.net";
 
     const result = document.getElementById("result");
     result.textContent = "Firebase подключён. Ожидание действий.";
@@ -124,12 +124,10 @@
     const usernameInput = document.getElementById("username");
     const messageInput = document.getElementById("message");
 
-    // Обработка возврата после редиректа
     getRedirectResult(auth).catch((error) => {
       result.textContent = "Ошибка после входа Google: " + error.code + " — " + error.message;
     });
 
-    // Вход через Google (с резервным переходом на редирект)
     loginBtn.addEventListener("click", async () => {
       result.textContent = "Открываю окно входа Google…";
       try {
