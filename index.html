@@ -47,6 +47,7 @@
 <body>
   <h1>Работа с базой данных</h1>
 
+  <!-- Блок входа в Google аккаунт -->
   <div class="auth-box">
     <span id="auth-status">Вы не вошли в аккаунт</span>
     <div>
@@ -69,151 +70,159 @@
   </form>
 
   <h2>Результат:</h2>
-  <p id="result" role="status">Загрузка модулей…</p>
+  <p id="result" role="status">Загрузка библиотек…</p>
+
+  <!-- Надёжные UMD-скрипты Firebase без type="module" -->
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
 
   <script>
-    window.addEventListener("error", (e) => {
-      const src = e.target && e.target.src ? e.target.src : (e.message || "неизвестный ресурс");
-      document.getElementById("result").textContent = "Не удалось загрузить: " + src;
-    }, true);
-  </script>
-
-  <script type="module">
-    import { initializeApp } from "https://jsdelivr.net";
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithRedirect,
-      getRedirectResult,
-      signOut,
-      onAuthStateChanged
-    } from "https://jsdelivr.net";
-    import {
-      getDatabase,
-      ref,
-      push,
-      get,
-      query,
-      limitToLast
-    } from "https://jsdelivr.net";
-
     const result = document.getElementById("result");
-    result.textContent = "Firebase подключён. Ожидание действий.";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCiTB9krsYXAAhP1XL6KJ7RZHtaRMfOxho",
-      authDomain: "https://firebaseapp.com",
-      databaseURL: "https://firebaseio.com",
-      projectId: "base1-7b849",
-      storageBucket: "base1-7b849.firebasestorage.app",
-      messagingSenderId: "661687488122",
-      appId: "1:661687488122:web:a398491f58d5a7dd29b5c3"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getDatabase(app);
-    const provider = new GoogleAuthProvider();
-
-    const authStatus = document.getElementById("auth-status");
-    const loginBtn = document.getElementById("google-login-btn");
-    const logoutBtn = document.getElementById("google-logout-btn");
-    const form = document.getElementById("message-form");
-    const controls = document.getElementById("controls");
-    const usernameInput = document.getElementById("username");
-    const messageInput = document.getElementById("message");
-
-    getRedirectResult(auth).catch((error) => {
-      result.textContent = "Ошибка после входа Google: " + error.code + " — " + error.message;
-    });
-
-    loginBtn.addEventListener("click", async () => {
-      result.textContent = "Открываю окно входа Google…";
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (error) {
-        if (error.code === "auth/popup-blocked" || error.code === "auth/cancelled-popup-request") {
-          result.textContent = "Всплывающее окно заблокировано, перехожу на страницу Google…";
-          await signInWithRedirect(auth, provider);
-        } else {
-          result.textContent = "Ошибка входа (" + error.code + "): " + error.message;
-        }
-      }
-    });
-
-    logoutBtn.addEventListener("click", async () => {
-      await signOut(auth);
-      result.textContent = "Вы вышли из аккаунта.";
-    });
-
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        authStatus.textContent = "Вход выполнен: " + (user.displayName || user.email);
-        loginBtn.style.display = "none";
-        logoutBtn.style.display = "inline-block";
-        result.textContent = "Авторизация успешна!";
-        if (!usernameInput.value) {
-          usernameInput.value = user.displayName || user.email;
-        }
-      } else {
-        authStatus.textContent = "Вы не вошли в аккаунт";
-        loginBtn.style.display = "inline-block";
-        logoutBtn.style.display = "none";
-      }
-    });
-
-    async function writeMessage(event) {
-      event.preventDefault();
-      const username = usernameInput.value.trim();
-      const message = messageInput.value.trim();
-      if (!username || !message) {
-        result.textContent = "Заполни оба поля.";
-        return;
+    try {
+      if (!window.firebase) {
+        throw new Error("Не удалось загрузить Firebase SDK.");
       }
 
-      controls.disabled = true;
-      result.textContent = "Записываю в Firebase…";
+      const firebaseConfig = {
+        apiKey: "AIzaSyCiTB9krsYXAAhP1XL6KJ7RZHtaRMfOxho",
+        authDomain: "https://firebaseapp.com",
+        databaseURL: "https://firebaseio.com",
+        projectId: "base1-7b849",
+        storageBucket: "base1-7b849.firebasestorage.app",
+        messagingSenderId: "661687488122",
+        appId: "1:661687488122:web:a398491f58d5a7dd29b5c3"
+      };
 
-      try {
-        await push(ref(db, "demo_messages"), {
-          username: username,
-          message: message,
-          createdAt: Date.now()
+      firebase.initializeApp(firebaseConfig);
+      const auth = firebase.auth();
+      const db = firebase.database();
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+
+      const authStatus = document.getElementById("auth-status");
+      const loginBtn = document.getElementById("google-login-btn");
+      const logoutBtn = document.getElementById("google-logout-btn");
+      const form = document.getElementById("message-form");
+      const controls = document.getElementById("controls");
+      const usernameInput = document.getElementById("username");
+      const messageInput = document.getElementById("message");
+
+      result.textContent = "Система готова. Нажмите «Войти через Google».";
+
+      // Обработка возврата после редиректа от Google
+      auth.getRedirectResult()
+        .then((res) => {
+          if (res && res.user) {
+            result.textContent = "Успешный вход: " + (res.user.displayName || res.user.email);
+          }
+        })
+        .catch((error) => {
+          result.textContent = "Ошибка авторизации Google (" + error.code + "): " + error.message;
         });
-        messageInput.value = "";
-        result.textContent = "Запись добавлена в Firebase.";
-      } catch (error) {
-        result.textContent = "Ошибка записи: " + error.message;
-      } finally {
-        controls.disabled = false;
+
+      // Нажатие на кнопку «Войти через Google»
+      loginBtn.addEventListener("click", async () => {
+        result.textContent = "Запускаю вход через Google…";
+        try {
+          // Сначала пробуем всплывающее окно (быстрее всего на ПК)
+          await auth.signInWithPopup(provider);
+        } catch (error) {
+          // Если браузер заблокировал всплывающее окно — делаем обычный переход на страницу Google
+          if (
+            error.code === "auth/popup-blocked" ||
+            error.code === "auth/cancelled-popup-request" ||
+            error.code === "auth/operation-not-supported-in-this-environment"
+          ) {
+            result.textContent = "Перенаправляю на страницу входа Google…";
+            await auth.signInWithRedirect(provider);
+          } else {
+            result.textContent = "Ошибка входа (" + error.code + "): " + error.message;
+          }
+        }
+      });
+
+      // Выход из аккаунта
+      logoutBtn.addEventListener("click", async () => {
+        await auth.signOut();
+        usernameInput.value = "";
+        result.textContent = "Вы вышли из аккаунта.";
+      });
+
+      // Обновление интерфейса при входе/выходе
+      auth.onAuthStateChanged((user) => {
+        if (user) {
+          authStatus.textContent = "Вход выполнен: " + (user.displayName || user.email);
+          loginBtn.style.display = "none";
+          logoutBtn.style.display = "inline-block";
+          result.textContent = "Вы вошли как " + (user.displayName || user.email);
+          if (!usernameInput.value) {
+            usernameInput.value = user.displayName || user.email;
+          }
+        } else {
+          authStatus.textContent = "Вы не вошли в аккаунт";
+          loginBtn.style.display = "inline-block";
+          logoutBtn.style.display = "none";
+        }
+      });
+
+      // Запись в Realtime Database
+      async function writeMessage(event) {
+        event.preventDefault();
+        const username = usernameInput.value.trim();
+        const message = messageInput.value.trim();
+
+        if (!username || !message) {
+          result.textContent = "Заполни оба поля.";
+          return;
+        }
+
+        controls.disabled = true;
+        result.textContent = "Записываю в Firebase…";
+
+        try {
+          await db.ref("demo_messages").push({
+            username: username,
+            message: message,
+            createdAt: Date.now()
+          });
+          messageInput.value = "";
+          result.textContent = "Запись успешно сохранена в базе!";
+        } catch (error) {
+          result.textContent = "Ошибка записи: " + error.message;
+        } finally {
+          controls.disabled = false;
+        }
       }
-    }
 
-    async function readMessages() {
-      controls.disabled = true;
-      result.textContent = "Читаю записи из Firebase…";
+      // Чтение из Realtime Database
+      async function readMessages() {
+        controls.disabled = true;
+        result.textContent = "Читаю записи из Firebase…";
 
-      try {
-        const recentQuery = query(ref(db, "demo_messages"), limitToLast(20));
-        const snapshot = await get(recentQuery);
-        const lines = [];
-        if (snapshot.exists()) {
+        try {
+          const snapshot = await db.ref("demo_messages").limitToLast(20).once("value");
+          const lines = [];
           snapshot.forEach((child) => {
             const data = child.val();
             lines.push(data.username + ": " + data.message);
           });
-        }
-        result.textContent = lines.length === 0 ? "Записей пока нет." : lines.reverse().join("\n");
-      } catch (error) {
-        result.textContent = "Ошибка чтения: " + error.message;
-      } finally {
-        controls.disabled = false;
-      }
-    }
 
-    form.addEventListener("submit", writeMessage);
-    document.getElementById("read-button").addEventListener("click", readMessages);
+          result.textContent = lines.length === 0 ? "Записей пока нет." : lines.reverse().join("\n");
+        } catch (error) {
+          result.textContent = "Ошибка чтения: " + error.message;
+        } finally {
+          controls.disabled = false;
+        }
+      }
+
+      form.addEventListener("submit", writeMessage);
+      document.getElementById("read-button").addEventListener("click", readMessages);
+
+    } catch (e) {
+      result.textContent = "Критическая ошибка: " + e.message;
+    }
   </script>
 </body>
 </html>
