@@ -85,7 +85,16 @@
         throw new Error("Не удалось загрузить Firebase SDK.");
       }
 
-      // Исправленная конфигурация
+      // Проверка протокола file://
+      if (window.location.protocol === "file:") {
+        result.innerHTML = "<strong style='color: red;'>Ошибка: Вы запустили файл напрямую через file://</strong><br>" +
+          "Авторизация Google не поддерживается при запуске двойным кликом по файлу. " +
+          "Пожалуйста, запустите файл через локальный сервер (например, Live Server в VS Code, npx serve или python -m http.server).";
+      } else {
+        result.textContent = "Система готова. Нажмите «Войти через Google».";
+      }
+
+      // Исправленная конфигурация для проекта base1-7b849
       const firebaseConfig = {
         apiKey: "AIzaSyCiTB9krsYXAAhP1XL6KJ7RZHtaRMfOxho",
         authDomain: "base1-7b849.firebaseapp.com",
@@ -109,8 +118,6 @@
       const controls = document.getElementById("controls");
       const usernameInput = document.getElementById("username");
       const messageInput = document.getElementById("message");
-
-      result.textContent = "Система готова. Нажмите «Войти через Google».";
 
       // Обработка возврата после редиректа от Google
       auth.getRedirectResult()
