@@ -47,7 +47,7 @@
 <body>
   <h1>Работа с базой данных</h1>
 
-  <!-- Блок авторизации через Google (Firebase) -->
+  <!-- Блок авторизации через Google -->
   <div class="auth-box">
     <span id="auth-status">Вы не вошли в аккаунт</span>
     <div>
@@ -72,10 +72,6 @@
   <h2>Результат:</h2>
   <p id="result" role="status">Ожидание действий.</p>
 
-  <!-- Подключаем библиотеку Supabase -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <!-- Подключаем Firebase (через type="module" для работы без сборщика на GitHub Pages) -->
   <script type="module">
     import { initializeApp } from "https://gstatic.com";
     import {
@@ -85,11 +81,18 @@
       signOut,
       onAuthStateChanged
     } from "https://gstatic.com";
+    import {
+      getDatabase,
+      ref,
+      push,
+      get,
+      query,
+      limitToLast
+    } from "https://gstatic.com";
 
-    // Конфигурация вашего проекта Base1
     const firebaseConfig = {
       apiKey: "AIzaSyCiTB9krsYXAAhP1XL6KJ7RZHtaRMfOxho",
-      authDomain: "base1-7b849.firebaseapp.com",
+      authDomain: "https://firebaseapp.com",
       projectId: "base1-7b849",
       storageBucket: "base1-7b849.firebasestorage.app",
       messagingSenderId: "661687488122",
@@ -98,15 +101,19 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const db = getDatabase(app);
     const provider = new GoogleAuthProvider();
 
     const authStatus = document.getElementById("auth-status");
     const loginBtn = document.getElementById("google-login-btn");
     const logoutBtn = document.getElementById("google-logout-btn");
+    const form = document.getElementById("message-form");
+    const controls = document.getElementById("controls");
     const usernameInput = document.getElementById("username");
+    const messageInput = document.getElementById("message");
     const result = document.getElementById("result");
 
-    // Вход через окно Google
+    // Вход через Google
     loginBtn.addEventListener("click", async () => {
       try {
         await signInWithPopup(auth, provider);
@@ -115,12 +122,12 @@
       }
     });
 
-    // Выход из аккаунта
+    // Выход
     logoutBtn.addEventListener("click", async () => {
       await signOut(auth);
     });
 
-    // Отслеживаем статус входа и подставляем имя из Google
+    // Отслеживание статуса входа
     onAuthStateChanged(auth, (user) => {
       if (user) {
         authStatus.textContent = "Вход выполнен: " + (user.displayName || user.email);
@@ -135,37 +142,8 @@
         logoutBtn.style.display = "none";
       }
     });
-  </script>
 
-  <!-- Ваша текущая логика Supabase -->
-  <script>
-    const SUPABASE_URL = "https://nmfcataeqxrossehucvj.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_OjxMsVNljyC78Bl_4EJI_w_iMVYU95x";
-
-    const form = document.getElementById("message-form");
-    const controls = document.getElementById("controls");
-    const usernameInput = document.getElementById("username");
-    const messageInput = document.getElementById("message");
-    const result = document.getElementById("result");
-
-    let db;
-
-    function getDatabase() {
-      if (db) {
-        return db;
-      }
-
-      if (!window.supabase) {
-        throw new Error("Библиотека Supabase не загрузилась.");
-      }
-
-      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-        auth: { persistSession: false }
-      });
-
-      return db;
-    }
-
+    // Запись в Realtime Database
     async function writeMessage(event) {
       event.preventDefault();
 
@@ -178,54 +156,49 @@
       }
 
       controls.disabled = true;
-      result.textContent = "Записываю…";
+      result.textContent = "Записываю в Firebase…";
 
       try {
-        const { error } = await getDatabase()
-          .from("demo_messages")
-          .insert({ username: username, message: message });
-
-        if (error) {
-          throw error;
-        }
+        await push(ref(db, "demo_messages"), {
+          username: username,
+          message: message,
+          createdAt: Date.now()
+        });
 
         messageInput.value = "";
-        result.textContent = "Запись добавлена в БД.";
+        result.textContent = "Запись добавлена в Firebase.";
       } catch (error) {
-        result.textContent = "Ошибка записи. " + error.message;
+        result.textContent = "Ошибка записи: " + error.message;
       } finally {
         controls.disabled = false;
       }
     }
 
+    // Чтение из Realtime Database
     async function readMessages() {
       controls.disabled = true;
-      result.textContent = "Читаю записи…";
+      result.textContent = "Читаю записи из Firebase…";
 
       try {
-        const { data, error } = await getDatabase()
-          .from("demo_messages")
-          .select("username, message")
-          .order("created_at", { ascending: false })
-          .limit(20);
-
-        if (error) {
-          throw error;
-        }
+        const recentQuery = query(ref(db, "demo_messages"), limitToLast(20));
+        const snapshot = await get(recentQuery);
 
         const lines = [];
-
-        for (const row of data) {
-          lines.push(row.username + ": " + row.message);
+        if (snapshot.exists()) {
+          snapshot.forEach((child) => {
+            const data = child.val();
+            lines.push(data.username + ": " + data.message);
+          });
         }
 
         if (lines.length === 0) {
           result.textContent = "Записей пока нет.";
         } else {
-          result.textContent = lines.join("\n");
+          // Переворачиваем массив, чтобы новые сообщения были сверху
+          result.textContent = lines.reverse().join("\n");
         }
       } catch (error) {
-        result.textContent = "Ошибка чтения. " + error.message;
+        result.textContent = "Ошибка чтения: " + error.message;
       } finally {
         controls.disabled = false;
       }
