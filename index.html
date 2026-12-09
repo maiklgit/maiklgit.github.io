@@ -28,13 +28,33 @@
       font: inherit;
     }
 
-    button { padding: 8px 12px; font: inherit; }
+    button { padding: 8px 12px; font: inherit; cursor: pointer; }
     #result { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    .auth-box {
+      padding: 12px;
+      margin-bottom: 20px;
+      background: #f4f4f4;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
   </style>
 </head>
 
 <body>
   <h1>Работа с базой данных</h1>
+
+  <!-- Блок авторизации через Google (Firebase) -->
+  <div class="auth-box">
+    <span id="auth-status">Вы не вошли в аккаунт</span>
+    <div>
+      <button id="google-login-btn" type="button">Войти через Google</button>
+      <button id="google-logout-btn" type="button" style="display: none;">Выйти</button>
+    </div>
+  </div>
 
   <form id="message-form">
     <fieldset id="controls">
@@ -52,11 +72,73 @@
   <h2>Результат:</h2>
   <p id="result" role="status">Ожидание действий.</p>
 
-  <!-- Подключаем библиотеку Supabase. -->
+  <!-- Подключаем библиотеку Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+  <!-- Подключаем Firebase (через type="module" для работы без сборщика на GitHub Pages) -->
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://gstatic.com";
+
+    // Конфигурация вашего проекта Base1
+    const firebaseConfig = {
+      apiKey: "AIzaSyCiTB9krsYXAAhP1XL6KJ7RZHtaRMfOxho",
+      authDomain: "base1-7b849.firebaseapp.com",
+      projectId: "base1-7b849",
+      storageBucket: "base1-7b849.firebasestorage.app",
+      messagingSenderId: "661687488122",
+      appId: "1:661687488122:web:a398491f58d5a7dd29b5c3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    const authStatus = document.getElementById("auth-status");
+    const loginBtn = document.getElementById("google-login-btn");
+    const logoutBtn = document.getElementById("google-logout-btn");
+    const usernameInput = document.getElementById("username");
+    const result = document.getElementById("result");
+
+    // Вход через окно Google
+    loginBtn.addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        result.textContent = "Ошибка входа через Google: " + error.message;
+      }
+    });
+
+    // Выход из аккаунта
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    // Отслеживаем статус входа и подставляем имя из Google
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        authStatus.textContent = "Вход выполнен: " + (user.displayName || user.email);
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+        if (!usernameInput.value) {
+          usernameInput.value = user.displayName || user.email;
+        }
+      } else {
+        authStatus.textContent = "Вы не вошли в аккаунт";
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+      }
+    });
+  </script>
+
+  <!-- Ваша текущая логика Supabase -->
   <script>
-    // Вставь сюда адрес проекта и публичный ключ из Supabase → Connect.
     const SUPABASE_URL = "https://nmfcataeqxrossehucvj.supabase.co";
     const SUPABASE_KEY = "sb_publishable_OjxMsVNljyC78Bl_4EJI_w_iMVYU95x";
 
@@ -68,15 +150,9 @@
 
     let db;
 
-    // Создаём клиент при первом обращении к базе.
     function getDatabase() {
       if (db) {
         return db;
-      }
-
-      if (SUPABASE_URL.includes("YOUR_PROJECT_REF") ||
-          SUPABASE_KEY === "sb_publishable_OjxMsVNljyC78Bl_4EJI_w_iMVYU95x") {
-        throw new Error("Укажи Project URL и Publishable key в index.html.");
       }
 
       if (!window.supabase) {
@@ -91,7 +167,7 @@
     }
 
     async function writeMessage(event) {
-      event.preventDefault(); // Форма отправляется без перезагрузки страницы.
+      event.preventDefault();
 
       const username = usernameInput.value.trim();
       const message = messageInput.value.trim();
@@ -105,7 +181,6 @@
       result.textContent = "Записываю…";
 
       try {
-        // Добавляем одну строку с именем и сообщением.
         const { error } = await getDatabase()
           .from("demo_messages")
           .insert({ username: username, message: message });
@@ -128,7 +203,6 @@
       result.textContent = "Читаю записи…";
 
       try {
-        // Читаем имя и сообщение. Новые записи идут первыми.
         const { data, error } = await getDatabase()
           .from("demo_messages")
           .select("username, message")
