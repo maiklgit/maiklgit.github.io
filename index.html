@@ -3,76 +3,141 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Работа с базой данных</title>
+  <title>Современная база данных</title>
 
   <style>
-    body {
-      max-width: 520px;
-      margin: 40px auto;
-      padding: 0 16px;
-      font: 16px Arial, sans-serif;
+    :root {
+      --primary-color: #3b82f6;
+      --primary-hover: #2563eb;
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-color: #1e293b;
+      --border-color: #e2e8f0;
     }
 
-    h1 { font-size: 26px; }
-    h2 { font-size: 20px; }
+    body {
+      max-width: 540px;
+      margin: 40px auto;
+      padding: 0 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      line-height: 1.5;
+    }
+
+    h1 { font-size: 26px; font-weight: 700; color: #0f172a; text-align: center; margin-bottom: 24px; }
+    h2 { font-size: 18px; font-weight: 600; color: #334155; margin-top: 0; margin-bottom: 12px; }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+      margin-bottom: 20px;
+      border: 1px solid var(--border-color);
+    }
 
     fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-    label { display: block; margin-bottom: 4px; }
+    label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 14px; color: #475569; }
 
     input {
       box-sizing: border-box;
       display: block;
       width: 100%;
-      margin-bottom: 12px;
-      padding: 8px;
+      margin-bottom: 16px;
+      padding: 10px 12px;
       font: inherit;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
+    input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
 
-    button { padding: 8px 12px; font: inherit; cursor: pointer; }
-    #result { white-space: pre-wrap; overflow-wrap: anywhere; }
-
-    .auth-box {
-      padding: 12px;
-      margin-bottom: 20px;
-      background: #f4f4f4;
-      border-radius: 6px;
-      display: flex;
-      justify-content: space-between;
+    .btn {
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+      width: 100%;
     }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-google { background-color: #ea4335; color: white; margin-bottom: 8px; }
+    .btn-google:hover { background-color: #d33426; }
+
+    .btn-github { background-color: #24292e; color: white; }
+    .btn-github:hover { background-color: #1a1e21; }
+
+    .btn-logout { background-color: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .btn-logout:hover { background-color: #e2e8f0; }
+
+    .btn-submit { background-color: var(--primary-color); color: white; }
+    .btn-submit:hover { background-color: var(--primary-hover); }
+
+    .btn-secondary { background-color: #ffffff; color: #475569; border: 1px solid #cbd5e1; margin-top: 8px; }
+    .btn-secondary:hover { background-color: #f8fafc; }
+
+    #result {
+      background: #f1f5f9;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: #334155;
+      margin: 0;
+      border: 1px solid #e2e8f0;
+    }
+
+    .auth-box { text-align: center; }
+    .auth-status { display: block; font-weight: 500; margin-bottom: 12px; font-size: 14px; }
   </style>
 </head>
 
 <body>
-  <h1>Работа с базой данных</h1>
+  <h1>База Данных</h1>
 
-  <!-- Блок входа в Google аккаунт -->
-  <div class="auth-box">
-    <span id="auth-status">Вы не вошли в аккаунт</span>
-    <div>
-      <button id="google-login-btn" type="button">Войти через Google</button>
-      <button id="google-logout-btn" type="button" style="display: none;">Выйти</button>
+  <!-- Блок авторизации -->
+  <div class="card auth-box">
+    <span id="auth-status" class="auth-status">Вы не вошли в аккаунт</span>
+    <div id="login-buttons">
+      <button id="google-login-btn" class="btn btn-google" type="button">Войти через Google</button>
+      <button id="github-login-btn" class="btn btn-github" type="button">Войти через GitHub</button>
     </div>
+    <button id="logout-btn" class="btn btn-logout" type="button" style="display: none;">Выйти</button>
   </div>
 
-  <form id="message-form">
-    <fieldset id="controls">
-      <label for="username">Имя пользователя:</label>
-      <input id="username" type="text" maxlength="50" required>
+  <!-- Форма сообщений -->
+  <div class="card">
+    <form id="message-form">
+      <fieldset id="controls">
+        <label for="username">Имя пользователя:</label>
+        <input id="username" type="text" maxlength="50" required>
 
-      <label for="message">Сообщение:</label>
-      <input id="message" type="text" maxlength="200" required>
+        <label for="message">Сообщение:</label>
+        <input id="message" type="text" maxlength="200" required>
 
-      <button type="submit">Записать в БД</button>
-      <button id="read-button" type="button">Прочитать из БД</button>
-    </fieldset>
-  </form>
+        <button class="btn btn-submit" type="submit">Записать в БД</button>
+        <button id="read-button" class="btn btn-secondary" type="button">Прочитать из БД</button>
+      </fieldset>
+    </form>
+  </div>
 
   <h2>Результат:</h2>
-  <p id="result" role="status">Загрузка библиотек…</p>
+  <div class="card" style="padding: 16px;">
+    <p id="result" role="status">Загрузка библиотек…</p>
+  </div>
 
-  <!-- Надёжные UMD-скрипты Firebase v8 -->
+  <!-- Надежные UMD-скрипты Firebase v8 -->
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -85,16 +150,13 @@
         throw new Error("Не удалось загрузить Firebase SDK.");
       }
 
-      // Проверка протокола file://
       if (window.location.protocol === "file:") {
-        result.innerHTML = "<strong style='color: red;'>Ошибка: Вы запустили файл напрямую через file://</strong><br>" +
-          "Авторизация Google не поддерживается при запуске двойным кликом по файлу. " +
-          "Пожалуйста, запустите файл через локальный сервер (например, Live Server в VS Code, npx serve или python -m http.server).";
+        result.innerHTML = "<strong style='color: #ef4444;'>Ошибка: Запуск через file://</strong><br>" +
+          "Авторизация не работает при запуске двойным кликом. Запустите локальный сервер (например, Live Server в VS Code).";
       } else {
-        result.textContent = "Система готова. Нажмите «Войти через Google».";
+        result.textContent = "Система готова. Войдите через Google или GitHub.";
       }
 
-      // Исправленная конфигурация для проекта base1-7b849
       const firebaseConfig = {
         apiKey: "AIzaSyCiTB9krsYXAAhP1XL6KJ7RZHtaRMfOxho",
         authDomain: "base1-7b849.firebaseapp.com",
@@ -108,18 +170,22 @@
       firebase.initializeApp(firebaseConfig);
       const auth = firebase.auth();
       const db = firebase.database();
-      const provider = new firebase.auth.GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
+
+      const googleProvider = new firebase.auth.GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: "select_account" });
+
+      const githubProvider = new firebase.auth.GithubAuthProvider(); // Провайдер для GitHub
 
       const authStatus = document.getElementById("auth-status");
-      const loginBtn = document.getElementById("google-login-btn");
-      const logoutBtn = document.getElementById("google-logout-btn");
+      const googleLoginBtn = document.getElementById("google-login-btn");
+      const githubLoginBtn = document.getElementById("github-login-btn");
+      const loginButtonsDiv = document.getElementById("login-buttons");
+      const logoutBtn = document.getElementById("logout-btn");
       const form = document.getElementById("message-form");
       const controls = document.getElementById("controls");
       const usernameInput = document.getElementById("username");
       const messageInput = document.getElementById("message");
 
-      // Обработка возврата после редиректа от Google
       auth.getRedirectResult()
         .then((res) => {
           if (res && res.user) {
@@ -127,40 +193,40 @@
           }
         })
         .catch((error) => {
-          result.textContent = "Ошибка авторизации Google (" + error.code + "): " + error.message;
+          result.textContent = "Ошибка авторизации (" + error.code + "): " + error.message;
         });
 
-      // Нажатие на кнопку «Войти через Google»
-      loginBtn.addEventListener("click", async () => {
-        result.textContent = "Запускаю вход через Google…";
+      async function handleLogin(provider, name) {
+        result.textContent = `Запускаю вход через ${name}…`;
         try {
-          await auth.signInWithPopup(provider);
+          await auth.signInWithPopup(provider); // Попытка войти через всплывающее окно
         } catch (error) {
           if (
             error.code === "auth/popup-blocked" ||
             error.code === "auth/cancelled-popup-request" ||
             error.code === "auth/operation-not-supported-in-this-environment"
           ) {
-            result.textContent = "Перенаправляю на страницу входа Google…";
-            await auth.signInWithRedirect(provider);
+            result.textContent = `Перенаправляю на страницу входа ${name}…`;
+            await auth.signInWithRedirect(provider); // Редирект в случае блокировки окон
           } else {
-            result.textContent = "Ошибка входа (" + error.code + "): " + error.message;
+            result.textContent = `Ошибка входа (${error.code}): ${error.message}`;
           }
         }
-      });
+      }
 
-      // Выход из аккаунта
+      googleLoginBtn.addEventListener("click", () => handleLogin(googleProvider, "Google"));
+      githubLoginBtn.addEventListener("click", () => handleLogin(githubProvider, "GitHub"));
+
       logoutBtn.addEventListener("click", async () => {
         await auth.signOut();
         usernameInput.value = "";
         result.textContent = "Вы вышли из аккаунта.";
       });
 
-      // Обновление интерфейса при входе/выходе
       auth.onAuthStateChanged((user) => {
         if (user) {
           authStatus.textContent = "Вход выполнен: " + (user.displayName || user.email);
-          loginBtn.style.display = "none";
+          loginButtonsDiv.style.display = "none";
           logoutBtn.style.display = "inline-block";
           result.textContent = "Вы вошли как " + (user.displayName || user.email);
           if (!usernameInput.value) {
@@ -168,12 +234,11 @@
           }
         } else {
           authStatus.textContent = "Вы не вошли в аккаунт";
-          loginBtn.style.display = "inline-block";
+          loginButtonsDiv.style.display = "block";
           logoutBtn.style.display = "none";
         }
       });
 
-      // Запись в Realtime Database
       async function writeMessage(event) {
         event.preventDefault();
         const username = usernameInput.value.trim();
@@ -202,7 +267,6 @@
         }
       }
 
-      // Чтение из Realtime Database
       async function readMessages() {
         controls.disabled = true;
         result.textContent = "Читаю записи из Firebase…";
